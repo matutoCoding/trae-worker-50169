@@ -18,6 +18,8 @@ const BatchRegisterPage = () => {
     storageCondition: '2-8℃冷藏',
   });
 
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
   const vaccineOptions = [
     '新冠疫苗（灭活）',
     '新冠疫苗（mRNA）',
@@ -31,23 +33,54 @@ const BatchRegisterPage = () => {
 
   const storageOptions = ['2-8℃冷藏', '-20℃冷冻', '-70℃超低温', '室温保存'];
 
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!formData.batchNo.trim()) {
+      errors.batchNo = '请输入疫苗批号';
+    }
+    if (!formData.vaccineName) {
+      errors.vaccineName = '请选择疫苗名称';
+    }
+    if (!formData.productionDate) {
+      errors.productionDate = '请选择生产日期';
+    }
+    if (!formData.expiryDate) {
+      errors.expiryDate = '请选择有效期';
+    } else if (formData.productionDate && new Date(formData.expiryDate) <= new Date(formData.productionDate)) {
+      errors.expiryDate = '有效期必须晚于生产日期';
+    }
+    const qty = parseInt(formData.totalQuantity);
+    if (!formData.totalQuantity || isNaN(qty)) {
+      errors.totalQuantity = '请输入疫苗数量';
+    } else if (qty <= 0) {
+      errors.totalQuantity = '疫苗数量必须大于 0';
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = () => {
-    if (!formData.batchNo || !formData.vaccineName || !formData.totalQuantity) {
-      alert('请填写必填项');
+    if (!validateForm()) {
       return;
     }
-    addBatch({
-      batchNo: formData.batchNo,
+
+    const success = addBatch({
+      batchNo: formData.batchNo.trim(),
       vaccineName: formData.vaccineName,
-      manufacturer: formData.manufacturer || '未填写',
-      productionDate: formData.productionDate || new Date().toISOString().slice(0, 10),
+      manufacturer: formData.manufacturer.trim() || '未填写',
+      productionDate: formData.productionDate,
       expiryDate: formData.expiryDate,
       totalQuantity: parseInt(formData.totalQuantity),
       status: 'normal',
       storageCondition: formData.storageCondition,
     });
-    alert('批次登记成功');
-    navigate('/batches');
+
+    if (success) {
+      alert('批次登记成功');
+      navigate('/batches');
+    }
   };
 
   return (

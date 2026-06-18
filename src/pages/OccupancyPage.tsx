@@ -63,9 +63,9 @@ const OccupancyPage = () => {
     alert('预约已成功合并为整段占用！');
   };
 
-  const handleSplitBlock = (blockId: string, keepId: string) => {
-    if (confirm('确定要拆分此合并占用吗？被取消的时段将被释放。')) {
-      splitOccupancy(blockId, keepId);
+  const handleSplitBlock = (blockId: string, cancelFromId: string) => {
+    if (confirm('确定要从该针次开始拆分吗？此针及之后的所有预约都将被取消，时段将被释放。')) {
+      splitOccupancy(blockId, cancelFromId);
     }
   };
 
@@ -208,7 +208,7 @@ const OccupancyPage = () => {
                               <button
                                 onClick={() => handleSplitBlock(block.id, apt.id)}
                                 className="p-1.5 rounded-lg bg-orange-100 text-orange-600 hover:bg-orange-200 transition-colors"
-                                title="拆分并取消此后的预约"
+                                title="从此针开始拆分，取消此针及后续预约"
                               >
                                 <Scissors size={14} />
                               </button>
@@ -222,14 +222,14 @@ const OccupancyPage = () => {
                       <div className="mt-3 pt-3 border-t border-gray-100 flex items-center gap-2">
                         <AlertCircle size={14} className="text-orange-500" />
                         <p className="text-xs text-gray-500 flex-1">
-                          中途取消将拆分占用，释放后续时段
+                          点击某针次的剪刀按钮，将取消该针及之后的所有预约，释放后续时段
                         </p>
                         <button
                           onClick={() => handleSplitBlock(block.id, block.appointmentIds[0])}
-                          className="px-3 py-1.5 rounded-full bg-orange-50 text-orange-600 text-xs font-medium flex items-center gap-1 hover:bg-orange-100 transition-colors"
+                          className="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-medium flex items-center gap-1 hover:bg-red-100 transition-colors"
                         >
                           <Split size={12} />
-                          拆分
+                          全部取消
                         </button>
                       </div>
                     )}

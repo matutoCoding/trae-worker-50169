@@ -40,15 +40,19 @@ const BottomNav = () => {
               }`
             }
           >
-            <div className="relative">
-              <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-              {to === '/' && unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-1">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </div>
-            <span className="text-xs mt-0.5 font-medium">{label}</span>
+            {({ isActive }) => (
+              <>
+                <div className="relative">
+                  <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
+                  {to === '/' && unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-1">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs mt-0.5 font-medium">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </div>

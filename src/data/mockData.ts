@@ -207,7 +207,7 @@ export const mockRecallOrders: RecallOrder[] = [
 
 export const generateTimeSlots = (): TimeSlot[] => {
   const slots: TimeSlot[] = [];
-  const dates = [];
+  const dates: string[] = [];
   const today = new Date();
   for (let i = 0; i < 7; i++) {
     const d = new Date(today);
