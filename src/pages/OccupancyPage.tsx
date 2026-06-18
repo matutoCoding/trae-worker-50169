@@ -184,38 +184,47 @@ const OccupancyPage = () => {
                     </div>
 
                     <div className="space-y-2">
-                      {block.appointments.map((apt, idx) => (
-                        <div
-                          key={apt.id}
-                          className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center text-xs font-bold text-primary-600">
-                              {idx + 1}
+                      {block.appointments
+                        .filter((a) => a.status === 'booked')
+                        .map((apt, idx) => (
+                          <div
+                            key={apt.id}
+                            className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg"
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center text-xs font-bold text-primary-600">
+                                {idx + 1}
+                              </div>
+                              <div>
+                                <p className="text-sm text-gray-800">
+                                  {apt.date.slice(5)} {apt.time}
+                                </p>
+                                <p className="text-xs text-gray-500">{apt.pointName}</p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="text-sm text-gray-800">
-                                {apt.date.slice(5)} {apt.time}
-                              </p>
-                              <p className="text-xs text-gray-500">{apt.pointName}</p>
+                            <div className="flex items-center gap-2">
+                              <StatusBadge status={apt.status}>
+                                {apt.status === 'booked' ? '已预约' : apt.status}
+                              </StatusBadge>
+                              {block.isMerged && apt.status === 'booked' && (
+                                <button
+                                  onClick={() => handleSplitBlock(block.id, apt.id)}
+                                  className="p-1.5 rounded-lg bg-orange-100 text-orange-600 hover:bg-orange-200 transition-colors"
+                                  title="从此针开始拆分，取消此针及后续预约"
+                                >
+                                  <Scissors size={14} />
+                                </button>
+                              )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <StatusBadge status={apt.status}>
-                              {apt.status === 'booked' ? '已预约' : apt.status}
-                            </StatusBadge>
-                            {block.isMerged && apt.status === 'booked' && (
-                              <button
-                                onClick={() => handleSplitBlock(block.id, apt.id)}
-                                className="p-1.5 rounded-lg bg-orange-100 text-orange-600 hover:bg-orange-200 transition-colors"
-                                title="从此针开始拆分，取消此针及后续预约"
-                              >
-                                <Scissors size={14} />
-                              </button>
-                            )}
-                          </div>
+                        ))}
+                      {block.appointments.filter((a) => a.status === 'cancelled').length > 0 && (
+                        <div className="mt-2 pt-2 border-t border-gray-100">
+                          <p className="text-xs text-gray-400">
+                            已取消 {block.appointments.filter((a) => a.status === 'cancelled').length} 针
+                          </p>
                         </div>
-                      ))}
+                      )}
                     </div>
 
                     {block.isMerged && (

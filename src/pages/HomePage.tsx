@@ -150,7 +150,14 @@ const HomePage = () => {
               {unreadAlerts.map((alert) => (
                 <div
                   key={alert.id}
-                  onClick={() => markAlertRead(alert.id)}
+                  onClick={() => {
+                    markAlertRead(alert.id);
+                    if (alert.type === 'temperature' && alert.relatedId) {
+                      navigate(`/batches/${alert.relatedId}`);
+                    } else if (alert.type === 'recall' && alert.relatedId) {
+                      navigate(`/recall/${alert.relatedId}`);
+                    }
+                  }}
                   className={`flex items-start gap-3 p-3 rounded-xl border ${getSeverityColor(
                     alert.severity
                   )} cursor-pointer transition-all active:scale-[0.99]`}

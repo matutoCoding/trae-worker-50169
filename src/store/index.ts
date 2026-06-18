@@ -40,6 +40,7 @@ interface AppState {
   getBatchByNo: (batchNo: string) => VaccineBatch | undefined;
   getPointsByBatch: (batchId: string) => { point: VaccinationPoint; quantity: number }[];
   addBatch: (batch: Omit<VaccineBatch, 'id' | 'createdAt' | 'usedQuantity'>) => boolean;
+  addFlowRecord: (data: { batchId: string; pointId: string; quantity: number; fromLocation?: string }) => boolean;
   initiateRecall: (data: { batchId: string; reason: string; level: 'level1' | 'level2' | 'level3' }) => void;
   confirmRecall: (recallId: string, pointId: string, quantity: number, remark?: string) => void;
   mergeOccupancy: (appointmentIds: string[]) => void;
@@ -115,6 +116,45 @@ export const useAppStore = create<AppState>()(
           createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
         };
         set((s) => ({ vaccineBatches: [newBatch, ...s.vaccineBatches] }));
+        return true;
+      },
+
+      addFlowRecord: ({ batchId, pointId, quantity, fromLocation }) => {
+        const batch = get().vaccineBatches.find((b) => b.id === batchId);
+        const point = get().vaccinePoints.find((p) => p.id === pointId);
+        if (!batch || !point) {
+          alert('批次或接种点不存在');
+          return false;
+        }
+        if (quantity <= 0) {
+          alert('分发数量必须大于 0');
+          return false;
+        }
+        const availableQty = batch.totalQuantity - batch.usedQuantity;
+        if (quantity > availableQty) {
+          alert(`库存不足，当前可用 ${availableQty} 支`);
+          return false;
+        }
+
+        const newFlow: FlowRecord = {
+          id: `fr_${Date.now()}`,
+          batchId,
+          fromLocation: fromLocation || '市疾控中心冷库',
+          toLocation: point.name,
+          pointId: point.id,
+          pointName: point.name,
+          quantity,
+          shippedAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          arrivedAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+          operator: '当前用户',
+          status: 'arrived',
+        };
+        set((s) => ({
+          flowRecords: [newFlow, ...s.flowRecords],
+          vaccineBatches: s.vaccineBatches.map((b) =>
+            b.id === batchId ? { ...b, usedQuantity: b.usedQuantity + quantity } : b
+          ),
+        }));
         return true;
       },
 

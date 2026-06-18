@@ -43,13 +43,22 @@ const RecallPage = () => {
       <PageHeader
         title="流向召回"
         rightContent={
-          <button
-            onClick={() => navigate('/recall/initiate')}
-            className="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-sm font-medium flex items-center gap-1 hover:bg-red-100 transition-colors"
-          >
-            <AlertTriangle size={16} />
-            发起召回
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={() => navigate('/flow/register')}
+              className="px-3 py-1.5 rounded-full bg-green-50 text-green-600 text-sm font-medium flex items-center gap-1 hover:bg-green-100 transition-colors"
+            >
+              <Send size={16} />
+              流向登记
+            </button>
+            <button
+              onClick={() => navigate('/recall/initiate')}
+              className="px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-sm font-medium flex items-center gap-1 hover:bg-red-100 transition-colors"
+            >
+              <AlertTriangle size={16} />
+              发起召回
+            </button>
+          </div>
         }
       />
 
@@ -257,6 +266,7 @@ const RecallPage = () => {
                 {recallOrders.map((recall) => (
                   <div
                     key={recall.id}
+                    onClick={() => navigate(`/recall/${recall.id}`)}
                     className="card card-hover cursor-pointer animate-fade-in"
                   >
                     <div className="flex items-start justify-between mb-3">

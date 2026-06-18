@@ -5,7 +5,9 @@ import BatchesPage from '@/pages/BatchesPage';
 import BatchDetailPage from '@/pages/BatchDetailPage';
 import BatchRegisterPage from '@/pages/BatchRegisterPage';
 import RecallPage from '@/pages/RecallPage';
+import RecallDetailPage from '@/pages/RecallDetailPage';
 import InitiateRecallPage from '@/pages/InitiateRecallPage';
+import FlowRegisterPage from '@/pages/FlowRegisterPage';
 import SchedulePage from '@/pages/SchedulePage';
 import OccupancyPage from '@/pages/OccupancyPage';
 import OccupancyViewPage from '@/pages/OccupancyViewPage';
@@ -27,7 +29,9 @@ const App = () => {
         <Route path="/batches/:id" element={<BatchDetailPage />} />
         <Route path="/batches/register" element={<BatchRegisterPage />} />
         <Route path="/recall" element={<RecallPage />} />
+        <Route path="/recall/:id" element={<RecallDetailPage />} />
         <Route path="/recall/initiate" element={<InitiateRecallPage />} />
+        <Route path="/flow/register" element={<FlowRegisterPage />} />
         <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/occupancy" element={<OccupancyPage />} />
         <Route path="/occupancy/view" element={<OccupancyViewPage />} />

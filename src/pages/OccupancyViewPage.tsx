@@ -20,7 +20,7 @@ const OccupancyViewPage = () => {
 
   const allOccupancies = useMemo(() => {
     const merged = occupancyBlocks
-      .filter((b) => b.status === 'active' || b.status === 'split')
+      .filter((b) => (b.status === 'active' || b.status === 'split') && b.isMerged)
       .map((b) => ({
         id: b.id,
         name: b.recipientName,
@@ -30,12 +30,16 @@ const OccupancyViewPage = () => {
         endDate: b.endDate,
         isMerged: b.isMerged,
         status: b.status,
-        color: b.isMerged ? 'primary' : 'gray',
+        color: b.status === 'split' ? 'orange' : 'primary',
         type: 'block' as const,
       }));
 
+    const blockApptIds = new Set(
+      occupancyBlocks.flatMap((b) => b.appointments.filter((a) => a.status === 'booked').map((a) => a.id))
+    );
+
     const single = appointments
-      .filter((a) => !a.occupancyBlockId && a.status === 'booked')
+      .filter((a) => !blockApptIds.has(a.id) && a.status === 'booked')
       .map((a) => ({
         id: a.id,
         name: a.recipientName,
@@ -62,6 +66,7 @@ const OccupancyViewPage = () => {
   };
 
   const getBarColor = (color: string, isMerged: boolean) => {
+    if (isMerged && color === 'orange') return 'bg-gradient-to-r from-orange-400 to-orange-600 opacity-80';
     if (isMerged) return 'bg-gradient-to-r from-primary-400 to-primary-600';
     if (color === 'teal') return 'bg-gradient-to-r from-teal-400 to-teal-600';
     return 'bg-gradient-to-r from-gray-400 to-gray-500';
@@ -206,53 +211,97 @@ const OccupancyViewPage = () => {
             <AlertCircle size={16} className="text-orange-500" />
             占用详情列表
           </h3>
-          {occupancyBlocks.map((block) => (
-            <div key={block.id} className="card">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  {block.isMerged ? (
-                    <Link2 size={16} className="text-primary-500" />
-                  ) : (
-                    <CalendarDays size={16} className="text-gray-400" />
-                  )}
-                  <span className="font-semibold text-gray-900">{block.recipientName}</span>
-                  <StatusBadge status={block.isMerged ? 'active' : block.status}>
-                    {block.isMerged ? '合并占用' : block.status === 'split' ? '已拆分' : block.status}
-                  </StatusBadge>
+          {occupancyBlocks.filter((b) => b.isMerged).map((block) => {
+            const bookedAppts = block.appointments.filter((a) => a.status === 'booked');
+            const cancelledCount = block.appointments.filter((a) => a.status === 'cancelled').length;
+            return (
+              <div key={block.id} className="card">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Link2 size={16} className={block.status === 'split' ? 'text-orange-500' : 'text-primary-500'} />
+                    <span className="font-semibold text-gray-900">{block.recipientName}</span>
+                    <StatusBadge status={block.status === 'split' ? 'warning' : 'active'}>
+                      {block.status === 'split' ? '已拆分' : '合并占用'}
+                    </StatusBadge>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-gray-500 mb-2">
-                <span className="flex items-center gap-0.5">
-                  <CalendarDays size={11} />
-                  {block.startDate.slice(5)} ~ {block.endDate.slice(5)}
-                </span>
-                <span className="flex items-center gap-0.5">
-                  <Clock size={11} />
-                  共{block.totalDoses}针
-                </span>
-                <span className="flex items-center gap-0.5">
-                  <MapPin size={11} />
-                  {block.appointments[0]?.pointName.slice(0, 6)}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {block.appointments.map((a, i) => (
-                  <span
-                    key={a.id}
-                    className={`text-[10px] px-2 py-0.5 rounded-full ${
-                      a.status === 'booked'
-                        ? 'bg-primary-100 text-primary-700'
-                        : a.status === 'cancelled'
-                        ? 'bg-gray-100 text-gray-500 line-through'
-                        : 'bg-green-100 text-green-700'
-                    }`}
-                  >
-                    第{i + 1}针 {a.date.slice(5)}
+                <div className="flex items-center gap-3 text-xs text-gray-500 mb-2">
+                  <span className="flex items-center gap-0.5">
+                    <CalendarDays size={11} />
+                    {bookedAppts.length > 0
+                      ? `${bookedAppts[0].date.slice(5)} ~ ${bookedAppts[bookedAppts.length - 1].date.slice(5)}`
+                      : block.startDate.slice(5) + ' ~ ' + block.endDate.slice(5)}
                   </span>
-                ))}
+                  <span className="flex items-center gap-0.5">
+                    <Clock size={11} />
+                    共{bookedAppts.length}针
+                  </span>
+                  <span className="flex items-center gap-0.5">
+                    <MapPin size={11} />
+                    {bookedAppts[0]?.pointName.slice(0, 6)}
+                  </span>
+                  {cancelledCount > 0 && (
+                    <span className="text-gray-400">
+                      (已取消{cancelledCount}针)
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {bookedAppts.map((a, i) => (
+                    <span
+                      key={a.id}
+                      className="text-[10px] px-2 py-0.5 rounded-full bg-primary-100 text-primary-700"
+                    >
+                      第{i + 1}针 {a.date.slice(5)}
+                    </span>
+                  ))}
+                </div>
+                {block.splitAt && (
+                  <p className="mt-2 text-xs text-gray-400">
+                    拆分时间：{block.splitAt}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+
+          {appointments.filter((a) => {
+            const inBlock = occupancyBlocks.some((b) =>
+              b.appointments.some((ba) => ba.id === a.id && ba.status === 'booked' && b.isMerged)
+            );
+            return !inBlock && a.status === 'booked';
+          }).length > 0 && (
+            <div>
+              <h4 className="text-sm font-medium text-gray-700 mb-2 flex items-center gap-1">
+                <CalendarDays size={14} className="text-teal-500" />
+                独立预约
+              </h4>
+              <div className="space-y-2">
+                {appointments
+                  .filter((a) => {
+                    const inBlock = occupancyBlocks.some((b) =>
+                      b.appointments.some((ba) => ba.id === a.id && ba.status === 'booked' && b.isMerged)
+                    );
+                    return !inBlock && a.status === 'booked';
+                  })
+                  .map((a) => (
+                    <div key={a.id} className="card bg-teal-50/50 border border-teal-100">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <User size={14} className="text-teal-600" />
+                          <span className="text-sm font-medium text-gray-900">{a.recipientName}</span>
+                          <StatusBadge status="normal">独立预约</StatusBadge>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-semibold text-teal-700">{a.date.slice(5)} {a.time}</p>
+                          <p className="text-[10px] text-gray-500">{a.vaccineName}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
               </div>
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>

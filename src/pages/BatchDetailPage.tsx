@@ -41,6 +41,7 @@ const BatchDetailPage = () => {
   const [showTempForm, setShowTempForm] = useState(false);
   const [newTemp, setNewTemp] = useState('');
   const [newLocation, setNewLocation] = useState('市疾控中心冷库');
+  const [tempRange, setTempRange] = useState<'24h' | '7d'>('24h');
 
   if (!batch) {
     return (
@@ -68,10 +69,22 @@ const BatchDetailPage = () => {
     return map[status] || status;
   };
 
-  const maxTemp = Math.max(...temperatureLogs.map((t) => t.temperature));
-  const minTemp = Math.min(...temperatureLogs.map((t) => t.temperature));
+  const now = new Date();
+  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  const filteredLogs = temperatureLogs.filter((log) => {
+    const logTime = new Date(log.recordedAt);
+    return tempRange === '24h' ? logTime >= twentyFourHoursAgo : logTime >= sevenDaysAgo;
+  });
+
+  const displayLogs = filteredLogs.length > 0 ? filteredLogs : temperatureLogs.slice(-24);
+  const abnormalLogs = displayLogs.filter((l) => l.status !== 'normal');
+
+  const maxTemp = Math.max(...displayLogs.map((t) => t.temperature));
+  const minTemp = Math.min(...displayLogs.map((t) => t.temperature));
   const avgTemp =
-    temperatureLogs.reduce((sum, t) => sum + t.temperature, 0) / temperatureLogs.length;
+    displayLogs.reduce((sum, t) => sum + t.temperature, 0) / displayLogs.length;
 
   return (
     <div className="pb-24">
@@ -187,7 +200,7 @@ const BatchDetailPage = () => {
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-semibold text-gray-900 flex items-center gap-2">
                   <FileText size={18} />
-                  温度统计
+                  冷链监控
                 </h3>
                 <button
                   onClick={() => setShowTempForm(!showTempForm)}
@@ -197,6 +210,48 @@ const BatchDetailPage = () => {
                   新增记录
                 </button>
               </div>
+
+              <div className="flex gap-2 mb-4">
+                <button
+                  onClick={() => setTempRange('24h')}
+                  className={`flex-1 py-2 rounded-xl text-sm font-medium transition-all ${
+                    tempRange === '24h'
+                      ? 'bg-primary-500 text-white shadow-md'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  最近24小时
+                </button>
+                <button
+                  onClick={() => setTempRange('7d')}
+                  className={`flex-1 py-2 rounded-xl text-sm font-medium transition-all ${
+                    tempRange === '7d'
+                      ? 'bg-primary-500 text-white shadow-md'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  最近7天
+                </button>
+              </div>
+
+              {abnormalLogs.length > 0 && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl">
+                  <div className="flex items-center gap-2 mb-2">
+                    <AlertTriangle size={16} className="text-red-500" />
+                    <span className="text-sm font-semibold text-red-700">
+                      检测到 {abnormalLogs.length} 条异常温度记录
+                    </span>
+                  </div>
+                  <div className="text-xs text-red-600">
+                    {abnormalLogs.map((log) => (
+                      <span key={log.id} className="mr-3">
+                    {log.recordedAt.slice(5, 16)} {log.temperature}℃
+                      {log.status === 'high' ? '(偏高)' : '(偏低)'}
+                    </span>
+                  ))}
+                  </div>
+                </div>
+              )}
 
               {showTempForm && (
                 <div className="mb-4 p-3 bg-gray-50 rounded-xl animate-fade-in">
@@ -248,59 +303,66 @@ const BatchDetailPage = () => {
               </div>
 
               <div className="mt-4">
-                <p className="text-xs text-gray-500 mb-2">温度趋势（最近24小时）</p>
+                <p className="text-xs text-gray-500 mb-2">
+                  温度趋势（{tempRange === '24h' ? '最近24小时' : '最近7天'}）
+                </p>
                 <div className="relative h-28 bg-gray-50 rounded-xl p-3 overflow-hidden">
                   <div className="absolute inset-0 flex flex-col justify-between py-4 px-3 pointer-events-none">
                     <div className="h-px bg-red-200 border-dashed" />
                     <div className="h-px bg-gray-200 border-dashed" />
                     <div className="h-px bg-blue-200 border-dashed" />
                   </div>
-                  <svg className="w-full h-full" viewBox="0 0 100 60" preserveAspectRatio="none">
-                    <polyline
-                      fill="none"
-                      stroke="#1E88E5"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={temperatureLogs
-                        .slice(-24)
-                        .map((log, i) => {
-                          const x = (i / (temperatureLogs.slice(-24).length - 1)) * 100;
+                  {displayLogs.length > 1 ? (
+                    <svg className="w-full h-full" viewBox="0 0 100 60" preserveAspectRatio="none">
+                      <polyline
+                        fill="none"
+                        stroke="#1E88E5"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        points={displayLogs.map((log, i) => {
+                          const x = (i / (displayLogs.length - 1)) * 100;
                           const y = 60 - ((log.temperature - 0) / 12) * 60;
                           return `${x},${y}`;
-                        })
-                        .join(' ')}
-                    />
-                    {temperatureLogs.slice(-24).map((log, i) => {
-                      const x = (i / (temperatureLogs.slice(-24).length - 1)) * 100;
-                      const y = 60 - ((log.temperature - 0) / 12) * 60;
-                      return (
-                        <circle
-                          key={i}
-                          cx={x}
-                          cy={y}
-                          r={log.status === 'normal' ? 1 : 2}
-                          fill={
-                            log.status === 'normal'
-                              ? '#1E88E5'
-                              : log.status === 'high'
-                              ? '#F44336'
-                              : '#FF9800'
-                          }
-                        />
-                      );
-                    })}
-                  </svg>
+                        }).join(' ')}
+                      />
+                      {displayLogs.map((log, i) => {
+                        const x = (i / (displayLogs.length - 1)) * 100;
+                        const y = 60 - ((log.temperature - 0) / 12) * 60;
+                        return (
+                          <circle
+                            key={i}
+                            cx={x}
+                            cy={y}
+                            r={log.status === 'normal' ? 1.5 : 3}
+                            fill={
+                              log.status === 'normal'
+                                ? '#1E88E5'
+                                : log.status === 'high'
+                                ? '#F44336'
+                                : '#FF9800'
+                            }
+                            stroke={log.status !== 'normal' ? '#fff' : 'none'}
+                            strokeWidth={log.status !== 'normal' ? 1 : 0}
+                          />
+                        );
+                      })}
+                    </svg>
+                  ) : (
+                    <div className="h-full flex items-center justify-center text-xs text-gray-400">
+                      暂无足够数据显示趋势
+                    </div>
+                  )}
                 </div>
                 <div className="flex justify-between mt-1 text-[10px] text-gray-400">
-                  <span>24h前</span>
+                  <span>{tempRange === '24h' ? '24h前' : '7天前'}</span>
                   <span>现在</span>
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              {temperatureLogs.slice(0, 10).map((log) => (
+              {displayLogs.slice(0, 20).map((log) => (
                 <div key={log.id} className="card flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div
